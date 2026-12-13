@@ -27,7 +27,7 @@ scripts/generate-readme-usage
 git add README.org
 
 bin/zap -f zap.tar.gz
-tar -caf zap.tar.gz --format=pax -C .. zap/{bin/zap,man/man1/zap.1,completions/zsh/_zap,zap.plugin.zsh,LICENSE,README.org}
+tar -caf zap.tar.gz --format=pax -C .. zap/{bin/zap,man/man1/zap.1,completions/zsh/_zap,completions/bash/zap,zap.plugin.zsh,LICENSE,README.org}
 
 git commit -m "release: v$version"
 git tag -s "v$version" -em "v$version"

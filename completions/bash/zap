@@ -1,0 +1,77 @@
+# bash completion for zap                                  -*- shell-script -*-
+
+_zap() {
+	local cur prev words cword
+	if declare -F _init_completion >/dev/null; then
+		_init_completion -n = || return
+	else
+		COMPREPLY=()
+		cur=${COMP_WORDS[COMP_CWORD]}
+		prev=${COMP_WORDS[COMP_CWORD-1]}
+		words=("${COMP_WORDS[@]}")
+		cword=$COMP_CWORD
+		# Without bash-completion, "--opt=val" is split into "--opt" "=" "val".
+		if [[ $prev == = && $cword -ge 2 ]]; then
+			cur="${words[cword-2]}=$cur"
+		elif [[ $cur == = ]]; then
+			cur="$prev="
+			prev=
+		fi
+	fi
+
+	local strategies='freedesktop macos_trash_command macos_applescript macos_mv gio kioclient trash_cli dangerous_rm dangerous_shred'
+
+	# After --, everything is a file.
+	local i
+	for ((i = 1; i < cword; i++)); do
+		if [[ ${words[i]} == -- ]]; then
+			_zap_files
+			return
+		fi
+	done
+
+	case $prev in
+		-s | --strategy)
+			COMPREPLY=($(compgen -W "$strategies" -- "$cur"))
+			return
+			;;
+	esac
+
+	case $cur in
+		--strategy=*)
+			COMPREPLY=($(compgen -W "$strategies" -- "${cur#*=}"))
+			return
+			;;
+		--interactive=*)
+			COMPREPLY=($(compgen -W 'never once always' -- "${cur#*=}"))
+			return
+			;;
+		-*)
+			local opts='-h --help -f --force -i -I --interactive --interactive=
+				-n --dry-run -v --verbose -s --strategy= -l --list --restore
+				--allow-root --preserve-root --no-preserve-root
+				--one-file-system --no-one-file-system
+				-d --dir -r -R --recursive --'
+			COMPREPLY=($(compgen -W "$opts" -- "$cur"))
+			# Don't add a space after an option that takes =VALUE.
+			if [[ ${#COMPREPLY[@]} -eq 1 && ${COMPREPLY[0]} == *= ]]; then
+				compopt -o nospace 2>/dev/null
+			fi
+			return
+			;;
+	esac
+
+	_zap_files
+}
+
+_zap_files() {
+	if declare -F _filedir >/dev/null; then
+		_filedir
+	else
+		compopt -o filenames 2>/dev/null
+		local IFS=$'\n'
+		COMPREPLY=($(compgen -f -- "$cur"))
+	fi
+}
+
+complete -F _zap zap
